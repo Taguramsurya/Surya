@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surya</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: system-ui, sans-serif; color: #f5f7ff; background: radial-gradient(circle at top, #263b73, #101426 65%); }
+main { width: min(100%, 440px); padding: 28px; border: 1px solid #48567f; border-radius: 24px; background: #18213a; box-shadow: 0 24px 70px #080b1c99; }
+.eyebrow { color: #a8bdfb; font-size: .78rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+h1 { margin: 8px 0; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.04em; }
+p { color: #c3cce4; line-height: 1.5; }
+#message { min-height: 1.5em; color: #fff; font-weight: 700; }
+#board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+.cell { aspect-ratio: 1; border: 1px solid #485b88; border-radius: 16px; background: #253456; font: 800 clamp(2.5rem, 10vw, 4rem)/1 system-ui; color: #84e4de; cursor: pointer; }
+.cell:hover:not(:disabled) { background: #344a76; transform: translateY(-2px); }
+.cell:disabled { opacity: 1; cursor: default; }
+.cell[data-mark="O"] { color: #ffba86; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#restart { width: 100%; border: 0; border-radius: 12px; padding: 14px; background: #8ae3d5; color: #102b31; font: 800 1rem system-ui; cursor: pointer; }
+#restart:hover { background: #aff5e8; }
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">A little game</div>
+<h1>Surya</h1>
+<p>You're X. Get three in a row before the computer does.</p>
+<p id="message" aria-live="polite">Your turn. Pick a square!</p>
+<div id="board" aria-label="Tic-tac-toe board"></div>
+<button id="restart" type="button">New game</button>
+</main>
+<script>
+const board = document.getElementById('board');
+const message = document.getElementById('message');
+const cells = Array(9).fill('');
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let over = false;
+function winner() { for (const [a,b,c] of lines) if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return cells[a]; return cells.every(Boolean) ? 'draw' : null; }
+function finish() { const result = winner(); if (!result) return false; over = true; message.textContent = result === 'draw' ? "It's a draw!" : result === 'X' ? 'You win! Nice one!' : 'Computer wins. Try again!'; return true; }
+function render() { board.replaceChildren(); cells.forEach((mark, i) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'cell'; button.dataset.mark = mark; button.textContent = mark; button.disabled = !!mark || over; button.setAttribute('aria-label', `Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${mark || 'empty'}`); button.addEventListener('click', () => play(i)); board.append(button); }); }
+function play(i) { if (over || cells[i]) return; cells[i] = 'X'; if (!finish()) { const free = cells.map((v, n) => v ? -1 : n).filter(n => n >= 0); const find = mark => free.find(n => { cells[n] = mark; const found = winner() === mark; cells[n] = ''; return found; }); const choice = find('O') ?? find('X') ?? (cells[4] ? free[Math.floor(Math.random() * free.length)] : 4); cells[choice] = 'O'; if (!finish()) message.textContent = 'Your turn. Pick a square!'; } render(); }
+document.getElementById('restart').addEventListener('click', () => { cells.fill(''); over = false; message.textContent = 'Your turn. Pick a square!'; render(); });
+render();
+</script>
+</body>
+</html>
